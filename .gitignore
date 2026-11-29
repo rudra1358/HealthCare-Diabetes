@@ -1,2 +1,5 @@
 .venv/
-.venv-1/__pycache__/
+.venv-1/
+__pycache__/
+.vercel/
+_uv/
