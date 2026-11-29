@@ -3,4 +3,5 @@ numpy>=1.26,<2.3
 pandas>=2.0,<3.0
 scikit-learn==1.7.2
 joblib>=1.4,<2.0
-catboost>=1.2.8,<2.0
+# catboost is only needed to re-run the notebook or export_model.py, not to serve the app:
+#   pip install "catboost>=1.2.8,<2.0"

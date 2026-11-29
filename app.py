@@ -1,3 +1,4 @@
+import math
 from pathlib import Path
 
 import joblib
@@ -6,10 +7,18 @@ import pandas as pd
 import sklearn
 from flask import Flask, jsonify, render_template, request
 
+# The trained CatBoost model, exported from best_fraud_pipeline.pkl as plain
+# Python (see export_model.py). This lets the app predict without installing
+# the ~270 MB catboost package, which keeps the deployment small enough for Vercel.
+import catboost_model
+
 
 BASE_DIR = Path(__file__).resolve().parent
 DATA_PATH = BASE_DIR / "diabetes_prediction_dataset.xls"
-MODEL_PATH = BASE_DIR / "best_fraud_pipeline.pkl"
+# Only the sklearn preprocessing step (imputers, scaler, one-hot encoder)
+# of the original pipeline; the classifier lives in catboost_model.py.
+MODEL_PATH = BASE_DIR / "preprocessor.pkl"
+PREDICTION_THRESHOLD = 0.5
 EXPECTED_SKLEARN_VERSION = "1.7.2"
 FEATURE_COLUMNS = [
     "gender",
@@ -30,7 +39,9 @@ NUMERIC_RANGES = {
     "blood_glucose_level": (80, 300),
 }
 
-app = Flask(__name__)
+# Static files live in public/static so Vercel serves them from its CDN at
+# /static/...; pointing Flask at the same folder keeps `python app.py` working locally.
+app = Flask(__name__, static_folder="public/static", static_url_path="/static")
 
 if not DATA_PATH.is_file():
     raise FileNotFoundError(f"Dataset not found: {DATA_PATH}")
@@ -67,7 +78,7 @@ elif sklearn.__version__ != EXPECTED_SKLEARN_VERSION:
     )
 else:
     try:
-        model = joblib.load(MODEL_PATH)
+        model = joblib.load(MODEL_PATH)  # fitted ColumnTransformer
     except (ImportError, OSError, AttributeError, ValueError) as exc:
         model_error = f"Could not load {MODEL_PATH.name}: {exc}"
 
@@ -293,8 +304,17 @@ def predict():
         return jsonify({"error": str(exc)}), 400
 
     try:
-        prediction = int(model.predict(row)[0])
-        probabilities = model.predict_proba(row)[0]
+        # Same two steps the sklearn Pipeline ran: preprocess, then CatBoost.
+        features = model.transform(row)
+        if hasattr(features, "toarray"):
+            features = features.toarray()
+        raw_score = catboost_model.apply_catboost_model(
+            [float(value) for value in features[0]]
+        )
+        # CatBoost (Logloss) outputs a log-odds score; the sigmoid turns it
+        # into a probability, exactly like CatBoostClassifier.predict_proba.
+        probability = 1 / (1 + math.exp(-raw_score))
+        prediction = int(probability > PREDICTION_THRESHOLD)
     except (AttributeError, ImportError, ValueError) as exc:
         return jsonify(
             {
@@ -305,9 +325,6 @@ def predict():
             }
         ), 503
 
-    classes = list(model.classes_)
-    positive_index = classes.index(1)
-    probability = float(probabilities[positive_index])
     return jsonify(
         {
             "prediction": prediction,
