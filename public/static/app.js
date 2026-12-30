@@ -152,7 +152,7 @@ function renderSnapshot(data) {
   }
   const metricCard = metricsRoot.closest(".chart-card");
   metricCard.querySelector(".chart-heading p").textContent =
-    `Notebook test-set scores · ${formatNumber(summary.modelScopeRecords)} records after excluding “No Info”.`;
+    `Notebook test-set scores · ${formatNumber(summary.modelScopeRecords)} records after removing duplicates and “No Info”.`;
 }
 
 function renderClinical(data) {

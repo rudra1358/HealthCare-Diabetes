@@ -19,7 +19,7 @@ DATA_PATH = BASE_DIR / "diabetes_prediction_dataset.xls"
 # of the original pipeline; the classifier lives in catboost_model.py.
 MODEL_PATH = BASE_DIR / "preprocessor.pkl"
 PREDICTION_THRESHOLD = 0.5
-EXPECTED_SKLEARN_VERSION = "1.7.2"
+EXPECTED_SKLEARN_VERSION = "1.9.1"
 FEATURE_COLUMNS = [
     "gender",
     "age",
@@ -50,7 +50,11 @@ dataset = pd.read_csv(DATA_PATH)
 missing_columns = sorted(set(REQUIRED_COLUMNS) - set(dataset.columns))
 if missing_columns:
     raise ValueError(f"Dataset is missing required columns: {', '.join(missing_columns)}")
-model_training_data = dataset[dataset["smoking_history"] != "No Info"]
+# Same cleaning as the notebook: drop duplicate rows, then "No Info" records.
+model_training_data = dataset.drop_duplicates()
+model_training_data = model_training_data[
+    model_training_data["smoking_history"] != "No Info"
+]
 
 
 def iqr_bounds(values):
@@ -164,12 +168,12 @@ def build_dashboard_data():
             "heartDiseaseByGender": {key: int(heart_by_gender.get(key, 0)) for key in ("Female", "Male")},
             "hypertensionByGender": {key: int(hypertension_by_gender.get(key, 0)) for key in ("Female", "Male")},
             "modelMetrics": {
-                "accuracy": 89.81,
-                "precision": 52.02,
-                "recall": 92.41,
-                "f1": 66.56,
-                "rocAuc": 97.70,
-                "prAuc": 89.44,
+                "accuracy": 89.47,
+                "precision": 51.51,
+                "recall": 90.90,
+                "f1": 65.76,
+                "rocAuc": 97.38,
+                "prAuc": 88.84,
             },
         },
         "targetCounts": [int(counts[0]), int(counts[1])],

@@ -4,7 +4,7 @@ A responsive diabetes education and prediction dashboard built from the supplied
 
 ## Run locally
 
-The saved model was serialized with scikit-learn 1.7.2. Use Python 3.12 for the most compatible setup.
+The saved model was serialized with scikit-learn 1.9.1. Use Python 3.12 for the most compatible setup.
 Open a PowerShell terminal in the project folder before running these commands:
 
 ```powershell
@@ -38,6 +38,6 @@ The interactive charts load Plotly.js from its CDN, so an internet connection is
 - **Data insights:** interactive views of the notebook’s distributions, outlier checks, categorical counts, scatter plots, violin plots, correlation heatmap, pairplot, and model metrics.
 - **Risk screening:** runs the supplied model on the entered profile. The notebook excludes records with smoking history marked “No Info” before training, so that value is not offered in the form.
 
-The full dataset contains 100,000 rows. The model was evaluated on a held-out test set after excluding “No Info” smoking-history records; its reported metrics are shown with that scope. The prediction is an educational model estimate, not a diagnosis, screening test, or treatment recommendation. Do not use it to make medical decisions.
+The full dataset contains 100,000 rows. The model was evaluated on a held-out test set after removing duplicate rows and excluding “No Info” smoking-history records; its reported metrics are shown with that scope. The prediction is an educational model estimate, not a diagnosis, screening test, or treatment recommendation. Do not use it to make medical decisions.
 
 The EDA charts use the full dataset for aggregate counts and distributions. Scatter, box, violin, and pairplot views use samples for browser performance.
